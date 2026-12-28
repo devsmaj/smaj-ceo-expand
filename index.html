@@ -57,6 +57,16 @@ const T=[
 ['Corporate Governance','Agreements, ownership and accountability','https://www.oecd.org/en/publications/g20-oecd-principles-of-corporate-governance-2023_ed750b30-en.html','https://www.youtube.com/results?search_query=founders+agreement+vesting+explained'],
 ['Negotiation','Partnerships, investors and business deals',o+'business-law-i-essentials','https://www.youtube.com/results?search_query=William+Ury+walk+from+no+to+yes'],
 ['Venture Building','Turning ideas into successful companies',o+'entrepreneurship','https://www.startupschool.org']];
+// Tech weeks, Sunday first
+const r='https://roadmap.sh/',y='https://www.youtube.com/results?search_query=';
+const C=[
+['Git, Teams and Project Management','Plan next week’s tasks and review one pull request.','https://git-scm.com/book',y+'technical+project+management+for+software+teams'],
+['Software Architecture and System Design','Draw how SMAJ PI HUB’s parts connect.',r+'system-design',y+'system+design+for+beginners'],
+['Frontend and Backend Engineering','Review one SMAJ PI HUB screen and its API.',r+'full-stack',y+'full+stack+code+review+best+practices'],
+['Database Design and Management','Check DSIQ’s data structure and access rules.',r+'postgresql-dba',y+'database+design+course'],
+['API Development and Integration','Test one FamiPay API’s errors and security.',r+'api-design',y+'REST+API+design+best+practices'],
+['AI Engineering and Automation','Test DSIQ with 5 hard questions.',r+'ai-engineer',y+'AI+engineering+LLM+apps+course'],
+['Cloud, DevOps and Security','Check one project’s backups and secret keys.',r+'devops',y+'DevOps+and+web+security+basics']];
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const iso=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
@@ -73,7 +83,7 @@ function progress(){
 }
 function draw(){
   const week=Math.floor(sel/7);
-  $('start').value=start;$('wk').textContent='Week '+(week+1)+' of 12';
+  $('start').value=start;$('wk').textContent='Week '+(week+1)+': '+(week%2?'Tech':'CEO');
   $('prev').disabled=!week;$('next').disabled=week==11;
   $('strip').innerHTML='';
   for(let i=week*7;i<week*7+7;i++){
@@ -82,8 +92,8 @@ function draw(){
     b.setAttribute('aria-label',d.toDateString());b.setAttribute('aria-current',i==sel);
     b.onclick=()=>{sel=i;draw()};$('strip').append(b);
   }
-  const d=date(sel),k=iso(d),t=T[d.getDay()];
-  $('days').innerHTML=`<section class="day"><p>${k==today?'Today':d.toLocaleDateString('en',{weekday:'long',day:'numeric',month:'short'})}</p><h2>${t[0]}</h2>
+  const d=date(sel),k=iso(d),tech=week%2==1,t=(tech?C:T)[d.getDay()];
+  $('days').innerHTML=`<section class="day"><p>${k==today?'Today':d.toLocaleDateString('en',{weekday:'long',day:'numeric',month:'short'})}</p><h2>${t[0]}</h2>${tech?`<p>${t[1]}</p><br>`:''}
 <div class="ticks">${[['a','Morning'],['p','Night']].map(([c,l])=>`<button class="${c}" data-k="${k+c}" aria-pressed="${!!done[k+c]}">${done[k+c]?'✓ ':''}${l}</button>`).join('')}</div>
 <div class="links"><a href="${t[2]}" target="_blank" rel="noopener">Read</a><a href="${t[3]}" target="_blank" rel="noopener">Watch</a></div></section>`;
   $('days').querySelectorAll('button').forEach(b=>b.onclick=()=>{done[b.dataset.k]=!done[b.dataset.k];set('done',done);draw()});
