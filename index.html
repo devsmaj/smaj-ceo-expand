@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SMAJ CEO Learning Calendar</title>
+<meta name="claude:search" content="A 12-week leadership and business learning calendar. Tick off morning reading and night review each day and watch progress grow. A clean daily habit tracker and study planner.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f3f6fa;--card:#fff;--ink:#142a46;--mute:#566a84;--line:#d5deea;--am:#f2a93b;--pm:#4b52b8;--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1a2b;--card:#18263c;--ink:#eaf0f8;--mute:#9db0c9;--line:#2c3e5a;--pm:#8d94f0;--on:#0f1a2b}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1a2b;--card:#18263c;--ink:#eaf0f8;--mute:#9db0c9;--line:#2c3e5a;--pm:#8d94f0;--on:#0f1a2b}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:28px 16px}
+h1{font-size:2.2rem;line-height:1.05;margin:0 0 6px;font-weight:800}
+p{margin:4px 0;color:var(--mute)}
+.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden;margin:18px 0 6px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--am),var(--pm));transition:width .3s}
+nav{display:flex;justify-content:space-between;align-items:center;margin:24px 0 10px}
+button,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button{cursor:pointer}button:disabled{opacity:.35}
+:focus-visible{outline:3px solid var(--pm);outline-offset:2px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.today{border:2px solid var(--am)}
+.day h2{margin:0;font-size:1.1rem}
+.ticks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.ticks button[aria-pressed=true].a{background:var(--am);border-color:var(--am);color:#142a46}
+.ticks button[aria-pressed=true].p{background:var(--pm);border-color:var(--pm);color:var(--on)}
+summary{cursor:pointer;color:var(--mute)}
+a{color:var(--pm)}
+label{display:block;margin-top:24px}
+</style>
+</head>
+<body>
+<main>
+<h1>SMAJ CEO<br>Learning Calendar</h1>
+<p>Saleh Mala Ajimi’s 12-week plan. Read in the morning, review at night, tick both.</p>
+<div class="bar"><i id="fill"></i></div>
+<p id="stat" aria-live="polite"></p>
+<nav><button id="prev">Previous</button><strong id="wk"></strong><button id="next">Next</button></nav>
+<div id="days"></div>
+<label>Start date <input type="date" id="start"></label>
+<p>Your ticks are saved in this browser only.</p>
+</main>
+<script>
+const o='https://openstax.org/details/books/';
+// Sunday first, to match getDay()
+const T=[
+['Executive Management','Managing CEOs, COOs and department heads',o+'principles-management','https://ecorner.stanford.edu'],
+['CEO Leadership','Leading people and making decisions',o+'principles-management','https://www.youtube.com/results?search_query=Simon+Sinek+how+great+leaders+inspire+action'],
+['Business and Market Strategy','Building and scaling companies',o+'principles-marketing','https://www.youtube.com/results?search_query=HBR+Michael+Porter+five+forces'],
+['Finance and Investment','Equity, shares, profit and capital',o+'principles-finance','https://oyc.yale.edu'],
+['Corporate Governance','Agreements, ownership and accountability','https://www.oecd.org/en/publications/g20-oecd-principles-of-corporate-governance-2023_ed750b30-en.html','https://www.youtube.com/results?search_query=founders+agreement+vesting+explained'],
+['Negotiation','Partnerships, investors and business deals',o+'business-law-i-essentials','https://www.youtube.com/results?search_query=William+Ury+walk+from+no+to+yes'],
+['Venture Building','Turning ideas into successful companies',o+'entrepreneurship','https://www.startupschool.org']];
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const iso=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+const $=id=>document.getElementById(id);
+const today=iso(new Date());
+let start=get('start',today),done=get('done',{});
+const date=i=>{const d=new Date(start+'T12:00');d.setDate(d.getDate()+i);return d};
+const now=()=>Math.min(11,Math.max(0,Math.floor((new Date(today+'T12:00')-date(0))/6048e5)));
+let week=now();
+function progress(){
+  let n=0;for(let i=0;i<84;i++){const k=iso(date(i));n+=!!done[k+'a']+!!done[k+'p']}
+  $('fill').style.width=n/1.68+'%';$('stat').textContent=n+' of 168 steps done';
+}
+function draw(){
+  $('start').value=start;$('wk').textContent='Week '+(week+1)+' of 12';
+  $('prev').disabled=!week;$('next').disabled=week==11;
+  $('days').innerHTML='';
+  for(let i=week*7;i<week*7+7;i++){
+    const d=date(i),k=iso(d),t=T[d.getDay()],el=document.createElement('section');
+    el.className='day'+(k==today?' today':'');
+    el.innerHTML=`<p>${d.toLocaleDateString('en',{weekday:'long',day:'numeric',month:'short'})}${k==today?', today':''}</p><h2>${t[0]}</h2><p>${t[1]}</p>
+<div class="ticks"><button class="a" data-k="${k}a">Morning: read</button><button class="p" data-k="${k}p">Night: review</button></div>
+<details><summary>What to do</summary><p>Morning, 30 minutes: read 10 pages, write 3 ideas, choose 1 action. <a href="${t[2]}" target="_blank" rel="noopener">Open reading</a></p><p>Night, 20 minutes: watch a short video, note what you learned, contact or follow 1 person. <a href="${t[3]}" target="_blank" rel="noopener">Find video</a></p></details>`;
+    el.querySelectorAll('button').forEach(b=>{
+      const show=()=>{const on=!!done[b.dataset.k];b.setAttribute('aria-pressed',on);b.textContent=(on?'✓ ':'')+(b.className=='a'?'Morning: read':'Night: review')};
+      b.onclick=()=>{done[b.dataset.k]=!done[b.dataset.k];set('done',done);show();progress()};show();
+    });
+    $('days').append(el);
+  }
+  progress();
+}
+$('prev').onclick=()=>{week--;draw()};
+$('next').onclick=()=>{week++;draw()};
+$('start').onchange=e=>{if(e.target.value){start=e.target.value;set('start',start);week=now();draw()}};
+set('start',start);draw();
+</script>
+</body>
+</html>
