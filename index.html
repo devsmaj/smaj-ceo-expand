@@ -21,27 +21,30 @@ nav{display:flex;justify-content:space-between;align-items:center;margin:24px 0 
 button,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
 button{cursor:pointer}button:disabled{opacity:.35}
 :focus-visible{outline:3px solid var(--pm);outline-offset:2px}
-.day{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
-.today{border:2px solid var(--am)}
-.day h2{margin:0;font-size:1.1rem}
-.ticks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:14px}
+.strip button{padding:8px 0;line-height:1.2}
+.strip button[aria-current=true]{background:var(--ink);color:var(--bg)}
+.today{text-decoration:underline 3px var(--am);text-underline-offset:4px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 16px;text-align:center}
+.day h2{margin:2px 0 16px;font-size:1.5rem;line-height:1.2}
+.ticks{display:grid;gap:10px}
+.ticks button{padding:16px}
 .ticks button[aria-pressed=true].a{background:var(--am);border-color:var(--am);color:#142a46}
 .ticks button[aria-pressed=true].p{background:var(--pm);border-color:var(--pm);color:var(--on)}
-summary{cursor:pointer;color:var(--mute)}
-a{color:var(--pm)}
-label{display:block;margin-top:24px}
+.links{display:flex;justify-content:center;gap:32px;margin-top:18px}
+a{color:var(--pm);padding:8px}
+details{margin-top:24px;color:var(--mute);text-align:center}
 </style>
 </head>
 <body>
 <main>
-<h1>SMAJ CEO<br>Learning Calendar</h1>
-<p>Saleh Mala Ajimi’s 12-week plan. Read in the morning, review at night, tick both.</p>
+<h1>SMAJ CEO</h1>
 <div class="bar"><i id="fill"></i></div>
 <p id="stat" aria-live="polite"></p>
-<nav><button id="prev">Previous</button><strong id="wk"></strong><button id="next">Next</button></nav>
+<nav><button id="prev" aria-label="Previous week">‹</button><strong id="wk"></strong><button id="next" aria-label="Next week">›</button></nav>
+<div class="strip" id="strip"></div>
 <div id="days"></div>
-<label>Start date <input type="date" id="start"></label>
-<p>Your ticks are saved in this browser only.</p>
+<details><summary>Settings</summary><p><label>Start date <input type="date" id="start"></label></p></details>
 </main>
 <script>
 const o='https://openstax.org/details/books/';
@@ -62,32 +65,33 @@ const today=iso(new Date());
 let start=get('start',today),done=get('done',{});
 const date=i=>{const d=new Date(start+'T12:00');d.setDate(d.getDate()+i);return d};
 const now=()=>Math.min(11,Math.max(0,Math.floor((new Date(today+'T12:00')-date(0))/6048e5)));
-let week=now();
+const todayIndex=()=>Math.min(83,Math.max(0,Math.round((new Date(today+'T12:00')-date(0))/864e5)));
+let sel=todayIndex();
 function progress(){
   let n=0;for(let i=0;i<84;i++){const k=iso(date(i));n+=!!done[k+'a']+!!done[k+'p']}
-  $('fill').style.width=n/1.68+'%';$('stat').textContent=n+' of 168 steps done';
+  $('fill').style.width=n/1.68+'%';$('stat').textContent=n+' of 168 done';
 }
 function draw(){
+  const week=Math.floor(sel/7);
   $('start').value=start;$('wk').textContent='Week '+(week+1)+' of 12';
   $('prev').disabled=!week;$('next').disabled=week==11;
-  $('days').innerHTML='';
+  $('strip').innerHTML='';
   for(let i=week*7;i<week*7+7;i++){
-    const d=date(i),k=iso(d),t=T[d.getDay()],el=document.createElement('section');
-    el.className='day'+(k==today?' today':'');
-    el.innerHTML=`<p>${d.toLocaleDateString('en',{weekday:'long',day:'numeric',month:'short'})}${k==today?', today':''}</p><h2>${t[0]}</h2><p>${t[1]}</p>
-<div class="ticks"><button class="a" data-k="${k}a">Morning: read</button><button class="p" data-k="${k}p">Night: review</button></div>
-<details><summary>What to do</summary><p>Morning, 30 minutes: read 10 pages, write 3 ideas, choose 1 action. <a href="${t[2]}" target="_blank" rel="noopener">Open reading</a></p><p>Night, 20 minutes: watch a short video, note what you learned, contact or follow 1 person. <a href="${t[3]}" target="_blank" rel="noopener">Find video</a></p></details>`;
-    el.querySelectorAll('button').forEach(b=>{
-      const show=()=>{const on=!!done[b.dataset.k];b.setAttribute('aria-pressed',on);b.textContent=(on?'✓ ':'')+(b.className=='a'?'Morning: read':'Night: review')};
-      b.onclick=()=>{done[b.dataset.k]=!done[b.dataset.k];set('done',done);show();progress()};show();
-    });
-    $('days').append(el);
+    const d=date(i),k=iso(d),b=document.createElement('button');
+    b.innerHTML=`<span class="${k==today?'today':''}">${d.toLocaleDateString('en',{weekday:'narrow'})}</span><br>${done[k+'a']&&done[k+'p']?'✓':d.getDate()}`;
+    b.setAttribute('aria-label',d.toDateString());b.setAttribute('aria-current',i==sel);
+    b.onclick=()=>{sel=i;draw()};$('strip').append(b);
   }
+  const d=date(sel),k=iso(d),t=T[d.getDay()];
+  $('days').innerHTML=`<section class="day"><p>${k==today?'Today':d.toLocaleDateString('en',{weekday:'long',day:'numeric',month:'short'})}</p><h2>${t[0]}</h2>
+<div class="ticks">${[['a','Morning'],['p','Night']].map(([c,l])=>`<button class="${c}" data-k="${k+c}" aria-pressed="${!!done[k+c]}">${done[k+c]?'✓ ':''}${l}</button>`).join('')}</div>
+<div class="links"><a href="${t[2]}" target="_blank" rel="noopener">Read</a><a href="${t[3]}" target="_blank" rel="noopener">Watch</a></div></section>`;
+  $('days').querySelectorAll('button').forEach(b=>b.onclick=()=>{done[b.dataset.k]=!done[b.dataset.k];set('done',done);draw()});
   progress();
 }
-$('prev').onclick=()=>{week--;draw()};
-$('next').onclick=()=>{week++;draw()};
-$('start').onchange=e=>{if(e.target.value){start=e.target.value;set('start',start);week=now();draw()}};
+$('prev').onclick=()=>{sel-=7;draw()};
+$('next').onclick=()=>{sel+=7;draw()};
+$('start').onchange=e=>{if(e.target.value){start=e.target.value;set('start',start);sel=todayIndex();draw()}};
 set('start',start);draw();
 </script>
 </body>
